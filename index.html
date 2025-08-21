@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ตัวจัดการรายการส่วนผสม</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            line-height: 1.6;
+            margin: 20px;
+            background-color: #f7f7f7;
+            color: #333;
+        }
+        .container {
+            max-width: 700px;
+            margin: auto;
+            background: #fff;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h2 {
+            text-align: center;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 15px;
+            margin-top: 0;
+        }
+        textarea {
+            width: 100%;
+            height: 200px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 16px;
+            box-sizing: border-box;
+            margin-bottom: 15px;
+        }
+        .button-group {
+            display: flex;
+            gap: 10px; /* สร้างระยะห่างระหว่างปุ่ม */
+        }
+        button {
+            flex-grow: 1; /* ทำให้ปุ่มขยายเต็มพื้นที่ */
+            padding: 12px 20px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            transition: background-color 0.2s;
+        }
+        #process-button {
+            background-color: #007bff;
+            color: white;
+        }
+        #process-button:hover {
+            background-color: #0056b3;
+        }
+        #copy-button {
+            background-color: #28a745;
+            color: white;
+        }
+        #copy-button:hover {
+            background-color: #218838;
+        }
+        #result-container {
+            margin-top: 25px;
+        }
+        #result-list {
+            list-style-type: none;
+            padding: 0;
+        }
+        #result-list li {
+            background-color: #e9ecef;
+            margin-bottom: 6px;
+            padding: 10px;
+            border-radius: 4px;
+        }
+         small {
+            color: #6c757d;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>เครื่องมือลบ % หน้าชื่อสาร</h2>
+        <p>วางรายการส่วนผสมของคุณลงในกล่องข้อความด้านล่าง (แต่ละรายการควรอยู่คนละบรรทัด)</p>
+        
+        <textarea id="ingredient-input" placeholder="ตัวอย่าง:&#10;65.22% Deionzed Water&#10;5.5% Niacinamide&#10;5% PEG/PPG-14/7 Dimethyl Ether"></textarea>
+        
+        <div class="button-group">
+            <button id="process-button" onclick="processIngredients()">ลบ % ออก</button>
+            <button id="copy-button" onclick="copyResults()" style="display:none;">คัดลอกผลลัพธ์</button>
+        </div>
+
+        <div id="result-container">
+            <h3>ผลลัพธ์:</h3>
+            <ul id="result-list">
+                <small>ผลลัพธ์หลังการประมวลผลจะแสดงที่นี่...</small>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const processButton = document.getElementById('process-button');
+        const copyButton = document.getElementById('copy-button');
+        const resultList = document.getElementById('result-list');
+        const ingredientInput = document.getElementById('ingredient-input');
+
+        function processIngredients() {
+            const rawText = ingredientInput.value;
+            const lines = rawText.split('\n');
+            resultList.innerHTML = ''; // ล้างข้อมูลเก่า
+
+            let hasResults = false;
+            lines.forEach(line => {
+                const trimmedLine = line.trim();
+                if (trimmedLine) { 
+                    const cleanedLine = trimmedLine.replace(/^[\d.]+\%\s*/, '');
+                    const listItem = document.createElement('li');
+                    listItem.textContent = cleanedLine;
+                    resultList.appendChild(listItem);
+                    hasResults = true;
+                }
+            });
+
+            if (hasResults) {
+                copyButton.style.display = 'block'; // แสดงปุ่มคัดลอก
+                processButton.style.flexGrow = '0'; // ปรับขนาดปุ่มเดิม
+                processButton.style.width = '50%';
+                copyButton.style.width = '50%';
+            } else {
+                resultList.innerHTML = '<small>กรุณาใส่ข้อมูลในกล่องข้อความ...</small>';
+                copyButton.style.display = 'none'; // ซ่อนปุ่มคัดลอกถ้าไม่มีข้อมูล
+                processButton.style.flexGrow = '1';
+                processButton.style.width = '100%';
+            }
+        }
+
+        function copyResults() {
+            // ดึงรายการทั้งหมดจากผลลัพธ์
+            const listItems = resultList.querySelectorAll('li');
+            
+            // แปลงเป็นข้อความโดยให้แต่ละรายการขึ้นบรรทัดใหม่
+            const textToCopy = Array.from(listItems)
+                                    .map(item => item.textContent)
+                                    .join('\n');
+            
+            // ใช้ Clipboard API เพื่อคัดลอก
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                // ถ้าสำเร็จ ให้เปลี่ยนข้อความบนปุ่มชั่วคราว
+                const originalText = copyButton.textContent;
+                copyButton.textContent = 'คัดลอกแล้ว!';
+                setTimeout(() => {
+                    copyButton.textContent = originalText;
+                }, 2000); // เปลี่ยนกลับใน 2 วินาที
+            }).catch(err => {
+                console.error('ไม่สามารถคัดลอกข้อความได้: ', err);
+                alert('การคัดลอกไม่สำเร็จ');
+            });
+        }
+    </script>
+
+</body>
+</html>
